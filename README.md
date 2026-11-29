@@ -10,7 +10,7 @@ agents (and humans) can be productive without re-deriving it every time.
 
 ## Compatibility
 
-Skill versions deliberately follow Copper compatibility. This `1.1.2` release targets
+Skill versions deliberately follow Copper compatibility. This `1.1.3` release targets
 the Copper `1.1` release line: the skill version's major and minor numbers identify the
 compatible Copper line, while its patch number identifies skill-only fixes.
 
@@ -91,7 +91,7 @@ Use this when changing Copper itself rather than building an application on it.
 (`Cu` prefix), import grouping, `CuResult`/`CuError` error handling, std/no_std
 discipline, the interning `debug!/info!/warning!/error!` logging macros
 (`{}`-only), doctests, recurring clippy gotchas, payload trait bounds, test
-layout.
+layout, and concise implementation-oriented design documents.
 
 [`copper-api-flavor`](./copper-api-flavor/SKILL.md) — non-negotiables for
 shaping new user-facing traits and adapters (in-place `&mut` outputs, enums via
@@ -130,7 +130,8 @@ rerun.
 3. **Before you sketch a new user-facing trait, adapter, or config field**, read
    `copper-api-flavor` — the maintainer enforces these rules on the diff, so it's
    much cheaper to bake them in than to unpick them at review.
-4. Writing or reviewing Rust → `copper-coding-style` keeps it in house style.
+4. Writing or reviewing Rust or design documents → `copper-coding-style` keeps it
+   in house style.
 5. Editing `copperconfig.ron` → `copper-ron-config` is the schema reference.
 6. Implementing a source / task / sink / bridge → `copper-component-design`.
 7. Compile-time macro grief → `copper-macro-debug`.

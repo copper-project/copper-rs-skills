@@ -25,6 +25,9 @@ unified binary logging (`.copper`), a zero-allocation real-time path, and deploy
 desktop hosts down to `no_std` embedded targets. When changing the implementation behind
 those guarantees, use `copper-core-dev`.
 
+For design proposals, follow the [Design documents](../copper-coding-style/SKILL.md#design-documents)
+guidance in `copper-coding-style`.
+
 ## System model
 
 1. **Describe the graph.** `copperconfig.ron` declares tasks, bridges, typed

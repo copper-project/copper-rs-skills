@@ -19,6 +19,9 @@ The repository root `AGENTS.md` holds always-on policy and skill routing. When s
 disagree, use **code > rustdoc/API > wiki/book narrative**. The default branch is
 `master`.
 
+For design proposals, follow the [Design documents](../copper-coding-style/SKILL.md#design-documents)
+guidance in `copper-coding-style`.
+
 ## Core workspace map
 
 - `core/cu29` — primary user-facing crate. Its prelude is the normal downstream import

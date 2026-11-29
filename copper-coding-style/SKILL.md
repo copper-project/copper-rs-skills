@@ -2,8 +2,8 @@
 name: copper-coding-style
 description: >-
   Coding style and conventions for the copper-rs (`cu29`) Rust workspace. Use when
-  writing, editing, or reviewing Rust code, user documentation, or console/UI output
-  in this repo so it matches house style:
+  writing, editing, or reviewing Rust code, user documentation, design documents,
+  or console/UI output in this repo so it matches house style:
   naming, import grouping, `CuResult`/`CuError` error handling, std/no_std discipline,
   the interning `debug!/info!/warning!/error!` logging macros, doc comments/doctests,
   clippy gotchas, payload trait bounds, and test layout. For runtime architecture see
@@ -136,6 +136,37 @@ unrelated features and implementation history. Keep generic component docs gener
 put device-specific configuration, lifecycle, and wiring in the device's docs or
 integration example. Apply this to READMEs, rustdoc, code comments, and PR descriptions.
 For behavior changes, follow the docs-sync rule in `copper-workflow`.
+
+## Design documents
+
+Write for the engineer whose next action is to open an editor and implement step 1.
+Default to **one concise Markdown document** with short sections. In design requests,
+"page" means a human-readable section unless the user explicitly asks for separate
+files; splitting a long document into several files does not make it concise.
+
+For a substantial proposal, use this progression:
+
+1. **Concepts:** the concrete goal/use case and only the vocabulary it needs.
+2. **Current system:** recognizable existing components and their responsibilities.
+3. **Proposed system:** the same component diagram/layout with added responsibilities
+   and clearly marked new components.
+4. **Implementation:** small ordered changes, exact source files, Rust API additions
+   or changes, short call examples, and one observable pass condition per step.
+
+Ground the design in checked-in code before proposing changes. Show who calls whom,
+which thread runs it, what data/handle crosses each boundary, and who owns creation,
+handoff, reuse, and destruction. Use actual Copper component/API names; for storage
+work, connect the design to native streams, sections, mmap, and slabs where relevant.
+Label arrows with calls or transferred data, and preserve component positions in
+before/after diagrams. Include a diagram only when it conveys concrete information.
+
+Prefer Rust signatures and ownership/call examples on existing components over
+paragraphs of abstract terminology. Mark proposed APIs separately from existing ones.
+Explain system fit before clocks, generic correctness, or corner cases unless those
+are the change itself. Keep only details that affect implementation; avoid repeating
+the same explanation in diagrams, tables, and prose. Scale the structure down for a
+small change. The reader must be able to name the first file and edit without
+another architecture discussion.
 
 ## Console and UI
 

@@ -103,6 +103,26 @@ GitHub release checklist in the Copper checkout's `RELEASING.md`. Publish an ent
 the exact release tag using the global Copper Release Notes; keep Latest on the newest
 stable version.
 
+For each maintenance line, compare its last published tag, its branch tip, and
+the fixes merged to master since that release. Check the affected path on the
+older branch and look for equivalent fixes already applied under other commit
+IDs. Flag ports that materially change control-loop cost or behavior. Follow
+the branch's package-version policy and verify the crates selected for release.
+
+Write the notes from the user's standpoint. Name the affected workload, what
+users will observe, and any upgrade action. For performance claims, read the
+original PR measurements. Give before/after values with units, the relative
+change, and relevant tradeoffs. Report distinct workloads separately and say
+which results came from an experiment, master, or the release branch. Link
+each fix to its PR (or its commit for a direct change). Check authors and
+co-authors and thank external contributors by name for their specific fixes.
+Keep the branch notes and the global Copper Release Notes entry in sync.
+
+When the maintainer is publishing one line at a time, finish that line and
+hand off the publish command pinned to the verified commit. If a clipboard
+handoff is requested, verify its contents. Once publication starts, keep the
+release worktree, manifests, tags, and clipboard stable until it finishes.
+
 ## Report presentation
 
 Generated reports and diagrams follow the terse UI requirements in
