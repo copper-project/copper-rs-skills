@@ -80,7 +80,9 @@ when the phenomenon was true in the world, not when the code ran. Three rules:
   (`Task<const N: usize>`, `[T; N]`); initialize and reuse scratch storage before the
   loop. Bound lengths and handle capacity exhaustion. `Vec::push`/`extend` can allocate
   or reallocate when capacity is exceeded; runtime collection growth breaks timing
-  guarantees.
+  guarantees. Audit payload operations too. A preallocated `CuMsg` can still receive
+  a freshly allocated payload when `clone()` deep-copies a `Vec` or `String`.
+  Borrow the input for computation and write the result into bounded storage.
 - **Seed randomness.** Inject explicitly seeded `CuRng` through
   `CuRngBundle`/`Resources` (`components/res/cu_rng/src/lib.rs`); no component-local
   PRNG or seed added to live messages solely for replay. Preserve equivalent RNG
@@ -168,36 +170,37 @@ extract handles in `new` (`res.spi.0`). Bind them from RON with
 
 ## `CuTask` — compute, filters, fusion
 
-Skeleton (from `components/tasks/cu_ratelimit/src/lib.rs`):
+This scalar rate limiter illustrates the lifecycle in
+`components/tasks/cu_ratelimit/src/lib.rs`. Its `i32` payload copies inline.
 
 ```rust
 #[derive(Reflect)]
-pub struct CuRateLimit<T> { interval: CuDuration, last: Option<CuTime>, _p: PhantomData<T> }
+pub struct ScalarRateLimit { interval: CuDuration, last: Option<CuTime> }
 
-impl<T> Freezable for CuRateLimit<T> {
+impl Freezable for ScalarRateLimit {
     fn freeze<E: Encoder>(&self, e: &mut E) -> Result<(), EncodeError> { self.last.encode(e) }
     fn thaw<D: Decoder>(&mut self, d: &mut D) -> Result<(), DecodeError> {
         self.last = Decode::decode(d)?; Ok(())
     }
 }
 
-impl<T: CuMsgPayload> CuTask for CuRateLimit<T> {
+impl CuTask for ScalarRateLimit {
     type Resources<'r> = ();
-    type Input<'m>    = input_msg!(T);
-    type Output<'m>   = output_msg!(T);
+    type Input<'m>    = input_msg!(i32);
+    type Output<'m>   = output_msg!(i32);
 
-    fn new(cfg: Option<&ComponentConfig>, _r: Self::Resources<'_>) -> CuResult<Self> {
-        let hz: f64 = cfg.and_then(|c| c.get::<f64>("rate").ok().flatten())
-            .ok_or_else(|| CuError::from("cu_ratelimit: 'rate' Hz required"))?;
-        Ok(Self { interval: CuDuration::from_secs_f64(1.0 / hz), last: None, _p: PhantomData })
+    fn new(_cfg: Option<&ComponentConfig>, _r: Self::Resources<'_>) -> CuResult<Self> {
+        Ok(Self { interval: CuDuration::from(1_000_000_u64), last: None })
     }
 
     fn process<'i, 'o>(&mut self, ctx: &CuContext,
                        input: &Self::Input<'i>, output: &mut Self::Output<'o>) -> CuResult<()> {
-        let Some(p) = input.payload() else { output.clear_payload(); return Ok(()); };
+        let Some(&sample) = input.payload() else { output.clear_payload(); return Ok(()); };
         let now = ctx.now();
         if self.last.map_or(true, |t| now - t >= self.interval) {
-            output.set_payload(p.clone()); self.last = Some(now);
+            output.set_payload(sample);
+            output.tov = input.tov;
+            self.last = Some(now);
         } else { output.clear_payload(); }
         Ok(())
     }
