@@ -2,7 +2,7 @@
 name: copper-component-design
 description: >-
   Recipe book for implementing and optimizing copper-rs components — `CuSrcTask`,
-  `CuTask`, `CuSinkTask`, or `CuBridge`. Use when creating or changing a component
+  `CuTask`, `CuStatelessTask`, `CuSinkTask`, or `CuBridge`. Use when creating or changing a component
   under `components/` (or an app-local task): lifecycle, RON config, resources,
   `Freezable`, allocation-free SIMD-friendly algorithms, seeded randomness, and
   anytime tasks.
@@ -21,7 +21,7 @@ the canonical crates so you can open them side-by-side.
 
 Trait anchors (**do not re-derive here**, cite them):
 
-- `CuSrcTask` / `CuTask` / `CuSinkTask`, and `Freezable` (default is no-op) —
+- `CuSrcTask` / `CuTask` / `CuStatelessTask` / `CuSinkTask` and `Freezable` —
   `core/cu29_runtime/src/cutask.rs`
 - `CuBridge` — `core/cu29_runtime/src/cubridge.rs`
 - `Resources<'r>` model — `core/cu29_runtime/src/resource.rs` (canonical demo:
@@ -39,8 +39,17 @@ enforced on review regardless of correctness.
   the struct is generic or holds opaque/FFI fields (e.g. `cu_mpu9250/src/lib.rs`,
   `cu_python_task/src/lib.rs`). Otherwise plain `#[derive(..., Reflect)]` (e.g.
   `cu_pid/src/lib.rs`).
-- `impl Freezable for MyComp {}` is required even for stateless components — the trait
-  bound is enforced. Stateless just gets the default no-op impl (`cutask.rs`).
+- **For a stateless transform, implement `CuStatelessTask` and declare
+  `kind: stateless_task` in RON.** Check this before writing a `CuTask` adapter.
+  A pure function or a lookup using immutable calibration qualifies even when
+  the struct holds configuration. Use `CuTask` when results depend on mutable
+  history across CopperLists, as in the rate limiter below.
+- `CuStatelessTask` needs no `Freezable` implementation. Copper provides its
+  empty keyframe slot. An empty `impl Freezable` on a `CuTask` still leaves it
+  scheduled as a regular task.
+- `CuSrcTask`, `CuTask`, `CuSinkTask` and `CuBridge` require `Freezable`
+  (`core/cu29_runtime/src/cutask.rs` and `core/cu29_runtime/src/cubridge.rs`).
+  Use the defaults only when there is no state to restore.
 - Payload types satisfy `CuMsgPayload` — see `copper-coding-style` for the derive
   set. Prefer reusing payloads from `components/payloads/cu_sensor_payloads/` when a
   standard type exists (IMU, image, point cloud) instead of inventing a new one.
@@ -58,7 +67,7 @@ when the phenomenon was true in the world, not when the code ran. Three rules:
 - It lives on the `CuMsg` envelope (`pub tov: Tov` in `cutask.rs`; the enum —
   `None`/`Time`/`Range` — is in `core/cu29_clock/src/lib.rs`), never in the payload
   (api-flavor's payload/`Tov` placement rule).
-- Only a source stamps it. A `CuTask` propagates the input's stamp —
+- Only a source stamps it. A transform propagates the input's stamp —
   `output.tov = imu_msg.tov;` (`cu_ahrs/src/lib.rs`). Re-stamping with `ctx.now()`
   downstream silently replaces the measurement's time of validity with processing
   time.
@@ -168,7 +177,43 @@ extract handles in `new` (`res.spi.0`). Bind them from RON with
 - Tucking a timestamp into the payload struct instead of the envelope violates
   api-flavor's payload/`Tov` placement rule — `Tov` lives on `CuMsg`, never in the payload.
 
-## `CuTask` — compute, filters, fusion
+## `CuStatelessTask` — stateless transforms
+
+Use `Reflect + Send + Sync`. The runtime can overlap different CopperLists.
+Keep `preprocess`, `process` and `postprocess` deterministic through `&self`,
+including any shared state they reach. Only `start` and `stop` need exclusive
+access after construction. Write directly into the provided output.
+
+```rust
+#[derive(Reflect)]
+struct Double;
+
+impl CuStatelessTask for Double {
+    type Resources<'r> = ();
+    type Input<'m> = input_msg!(f32);
+    type Output<'m> = output_msg!(f32);
+
+    fn new(_: Option<&ComponentConfig>, _: ()) -> CuResult<Self> {
+        Ok(Self)
+    }
+
+    fn process(&self, _: &CuContext, input: &Self::Input<'_>,
+               output: &mut Self::Output<'_>) -> CuResult<()> {
+        output.tov = input.tov;
+        if let Some(&x) = input.payload() {
+            output.set_payload(2.0 * x);
+        } else {
+            output.clear_payload();
+        }
+        Ok(())
+    }
+}
+```
+
+Exercise the generated graph with `(id: "double", type: "Double", kind: stateless_task)`.
+See `core/cu29/tests/stateless_task.rs`, its RON fixture and `copper-ron-config`.
+
+## `CuTask` — stateful transforms
 
 This scalar rate limiter illustrates the lifecycle in
 `components/tasks/cu_ratelimit/src/lib.rs`. Its `i32` payload copies inline.
@@ -223,8 +268,9 @@ Index inputs by position: `input.0.payload()`, `input.1.payload()`.
 - `cu_peer_range_accumulator/src/lib.rs` — sample slot array
 - `cu_aligner` — alignment buffer
 
-Rule of thumb: if a field influences the next cycle's output, it must round-trip
-through `freeze`/`thaw`. Otherwise resim after a keyframe will diverge.
+Round-trip mutable history that affects later outputs through `freeze` and
+`thaw`. Recreate immutable configuration and calibration from the same
+inputs during replay. See `copper-debug-replay`.
 
 When several structs each freeze a few named fields, the app-local
 `impl_freezable_fields!` macro in `examples/cu_runtime_matrix/src/lib.rs` is a
@@ -278,8 +324,9 @@ impl CuSinkTask for RPGpio {
 - `process` writes the payload — usually a small match on the command variant.
 - `stop` closes fds / releases the handle.
 
-Most sinks are stateless (`impl Freezable {}`). A buffering sink is the exception;
-serialize the queue in `freeze`.
+A sink with no replay state can use `impl Freezable for MySink {}`. If a
+buffered queue affects subsequent outputs, save it in `freeze` and restore
+it in `thaw`.
 
 **Foot-guns**
 
