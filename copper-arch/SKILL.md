@@ -128,9 +128,9 @@ designing a new task-facing trait or adapter.
   service discovery.
 - **Resources** keep platform/HAL ownership outside component logic and inject typed
   handles during construction. `examples/cu_resources_test/` is the canonical model.
-- **Replay** combines recorded CopperLists with keyframed component state. A stateful
-  component must freeze every field that can affect later outputs; otherwise resim can
-  diverge after a keyframe.
+- **Replay** combines recorded CopperLists with keyframed component state.
+  Persist mutable history that affects future outputs. Copper supplies an
+  empty keyframe component for each `CuStatelessTask`.
 
 For extracting logs and running resim, use `copper-debug-replay`. For build and graph
 rendering commands, use `copper-workflow`.

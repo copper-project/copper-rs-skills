@@ -44,6 +44,12 @@ enforced on review regardless of correctness.
   A pure function or a lookup using immutable calibration qualifies even when
   the struct holds configuration. Use `CuTask` when results depend on mutable
   history across CopperLists, as in the rate limiter below.
+- `CuStatelessTask` needs no `Freezable` implementation. Copper provides its
+  empty keyframe slot. An empty `impl Freezable` on a `CuTask` still leaves it
+  scheduled as a regular task.
+- `CuSrcTask`, `CuTask`, `CuSinkTask` and `CuBridge` require `Freezable`
+  (`core/cu29_runtime/src/cutask.rs` and `core/cu29_runtime/src/cubridge.rs`).
+  Use the defaults only when there is no state to restore.
 - Payload types satisfy `CuMsgPayload` — see `copper-coding-style` for the derive
   set. Prefer reusing payloads from `components/payloads/cu_sensor_payloads/` when a
   standard type exists (IMU, image, point cloud) instead of inventing a new one.
@@ -262,8 +268,9 @@ Index inputs by position: `input.0.payload()`, `input.1.payload()`.
 - `cu_peer_range_accumulator/src/lib.rs` — sample slot array
 - `cu_aligner` — alignment buffer
 
-Rule of thumb: if a field influences the next cycle's output, it must round-trip
-through `freeze`/`thaw`. Otherwise resim after a keyframe will diverge.
+Round-trip mutable history that affects later outputs through `freeze` and
+`thaw`. Recreate immutable configuration and calibration from the same
+inputs during replay. See `copper-debug-replay`.
 
 When several structs each freeze a few named fields, the app-local
 `impl_freezable_fields!` macro in `examples/cu_runtime_matrix/src/lib.rs` is a
@@ -317,8 +324,9 @@ impl CuSinkTask for RPGpio {
 - `process` writes the payload — usually a small match on the command variant.
 - `stop` closes fds / releases the handle.
 
-Most sinks are stateless (`impl Freezable {}`). A buffering sink is the exception;
-serialize the queue in `freeze`.
+A sink with no replay state can use `impl Freezable for MySink {}`. If a
+buffered queue affects subsequent outputs, save it in `freeze` and restore
+it in `thaw`.
 
 **Foot-guns**
 

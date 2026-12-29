@@ -129,11 +129,17 @@ Helpers in `replay.rs`:
 
 ### Keyframes and `Freezable`
 
-Keyframes snapshot every task's `Freezable::freeze` output at
-`logging.keyframe_interval` copperlists (see `copper-ron-config`). Replay resumes from a
-keyframe by calling `thaw` on every task. If a stateful task doesn't implement `freeze`
-properly, replay from any non-zero copperlist will diverge — this is why every
-stateful task in `copper-component-design` implements it.
+When keyframe logging is enabled, Copper captures state at
+`logging.keyframe_interval` CopperLists. For components implementing
+`Freezable`, `freeze` saves the state and `thaw` restores it. The default
+methods encode unit and restore nothing. Missing mutable history can make
+replay diverge even if the component compiles.
+
+For `CuStatelessTask`, the generated runtime uses `CuStatelessTaskState`
+to preserve the component's position in the keyframe. Restore leaves the
+task instance unchanged. Keep immutable configuration and calibration
+identical across recording and replay. See `core/cu29_runtime/src/cutask.rs`,
+`core/cu29_derive/src/runtime_macro.rs` and `core/cu29/tests/stateless_task.rs`.
 
 Sim-only helpers on the runtime (`core/cu29_runtime/src/app_sim.rs`):
 

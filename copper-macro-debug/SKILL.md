@@ -93,12 +93,15 @@ parsing them as Rust paths. Causes:
 
 ### 2. "the trait bound `MyTask: Reflect` is not satisfied"
 
-Every task type must derive `Reflect` (in addition to `Default + Debug`). The
-copper-rs Reflect derive lives in `cu29_runtime::reflect`; importing
-`cu29::prelude::*` brings it in. Missing `Reflect` shows up only when the
-macro expands and tries to register the task. Same applies to `Freezable` —
-even *stateless* tasks need the trait (`impl Freezable for MyTask {}` — the
-default methods are a no-op).
+Import `cu29::prelude::*` and derive `Reflect` on the task. The generated
+runtime registers the task type. Check the task trait separately from
+`CuMsgPayload` bounds such as `Default` and `Debug`.
+
+If a stateless transform triggers a `CuTask` or `Freezable` error, check
+both the Rust implementation and the graph. Pair `CuStatelessTask` with
+`kind: stateless_task`. Omitting the kind selects the regular transform.
+Adding an empty `Freezable` implementation cannot fix this mismatch.
+For other roles check the bounds in `copper-component-design`.
 
 ### 3. "the trait bound `MyPayload: Encode` is not satisfied" (or `Decode`, `Serialize`, `DeserializeOwned`)
 
