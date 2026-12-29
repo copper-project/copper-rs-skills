@@ -2,8 +2,8 @@
 name: copper-coding-style
 description: >-
   Coding style and conventions for the copper-rs (`cu29`) Rust workspace. Use when
-  writing, editing, or reviewing Rust code, user documentation, design documents,
-  or console/UI output in this repo so it matches house style:
+  writing, editing, or reviewing Rust code, user documentation (including copper-rs-book),
+  design documents, or console/UI output in this repo so it matches house style:
   naming, import grouping, `CuResult`/`CuError` error handling, std/no_std discipline,
   the interning `debug!/info!/warning!/error!` logging macros, doc comments/doctests,
   clippy gotchas, payload trait bounds, and test layout. For runtime architecture see
@@ -136,6 +136,20 @@ unrelated features and implementation history. Keep generic component docs gener
 put device-specific configuration, lifecycle, and wiring in the device's docs or
 integration example. Apply this to READMEs, rustdoc, code comments, and PR descriptions.
 For behavior changes, follow the docs-sync rule in `copper-workflow`.
+
+### Copper Book version badges
+
+Read the book's `AGENTS.md` and `CONTRIBUTING.md`. Express feature availability
+only in the badge. Never repeat the release in headings, prose, prerequisites,
+or checkout instructions. Preserve dependency pins in runnable examples.
+Match the Copper README badge label and colors from `doc/static/version-X.Y.svg`.
+Use the book's marker directly above the first applicable paragraph with no
+blank line. For a whole chapter, mark the opening paragraph once.
+
+```html
+<span class="version-marker" data-version="1.5">v1.5</span>
+With migration, selected tasks can pass state to the next mission.
+```
 
 ## Design documents
 

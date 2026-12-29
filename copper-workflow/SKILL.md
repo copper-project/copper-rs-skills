@@ -3,7 +3,7 @@ name: copper-workflow
 description: >-
   Build, test, and debugging workflow for the copper-rs (`cu29`) repo. Use when running
   CI-aligned `just` targets (pr-check/lint/test/std-ci/nostd-ci/api-check), adding or
-  reviewing justfile recipes, publishing stable releases, setting up the
+  reviewing justfile recipes, publishing stable releases, updating copper-rs-book, setting up the
   environment to make those pass, rendering the DAG, expanding the runtime macro, or
   debugging a running/recorded app via the unified `.copper` log: extracting copperlists,
   resim (deterministic replay), the remote-debug API, or the Python export. For
@@ -95,6 +95,10 @@ Use `copper-coding-style` for structured logging macro syntax.
   `.config/_typos.toml`. Update those rather than disabling the checks.
 - Docs sync: when a change in `core/` alters documented behavior, the maintainer expects
   follow-up PRs to the sibling `../copper-rs.wiki` and `../copper-rs-book` checkouts.
+  For book changes, check the latest book base branch for existing badges and
+  apply the Copper Book version rules in `copper-coding-style`. Review added
+  prose for hardcoded versions and missing markers. Run `just build` in the
+  book checkout and compare the rendered badge with the Copper README.
 
 ## Stable releases
 
