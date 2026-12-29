@@ -179,9 +179,7 @@ instance. Keep payload bounds separate.
 
 ### 5. Preserve the lifecycle so the runtime can drive every task uniformly
 
-The lifecycle is not a naming convention — each phase is a hook the generated runtime
-calls at a distinct moment for a distinct reason (`cutask.rs`, identical across all
-three task traits):
+Match the lifecycle of the selected trait in `core/cu29_runtime/src/cutask.rs`.
 
 - `new(config, resources)` — construction from RON config and declared resources,
   before the loop runs; the one phase with no `CuContext` (no clock, no copperlist).
@@ -198,20 +196,15 @@ three task traits):
   runtime invokes at keyframe intervals (`curuntime.rs`) so deterministic replay
   can restore a stateful task mid-log.
 
-Because the runtime drives every task through exactly these hooks, an adapter that
-renames or omits a phase cannot substitute cleanly for `CuTask`; skipping `Freezable`
-silently leaves state outside keyframes, so resim diverges (see `copper-arch`).
+**API consequence.** Preserve the lifecycle hooks and receiver types of the
+trait being adapted. For `CuStatelessTask`, per-CopperList hooks take `&self`.
+Keep `start` and `stop` exclusive. The runtime owns the empty keyframe slot.
+For `CuTask`, preserve the mutable receiver and the `Freezable` contract.
+See `copper-component-design` for the bounds on each component role.
 
-**API consequence.** Mirror `new`, `start`, `preprocess`, `process`, `postprocess`,
-`stop`, plus `Freezable` (`freeze`/`thaw`). Every user-facing task trait — including
-adapters — must expose the same lifecycle with the same signatures (`&mut self,
-ctx: &CuContext`, returning `CuResult<()>`). Don't rename or drop the bracket
-phases; don't drop `Freezable`. A trait may split the `process` slot into several
-bounded step methods when its execution model demands it — `CuAnytimeTask`'s
-`base`/`refine` is the merged precedent — but the surrounding
-`new`/`start`/`preprocess`/`postprocess`/`stop` + `Freezable` bracket stays 1:1.
-Mirroring is cheap: everything except `new`/`process` (and `freeze`/`thaw`)
-defaults to a no-op, which is fine for stateless work.
+An adapter can split the `process` slot into bounded steps, as
+`CuAnytimeTask` does with `base` and `refine`. Preserve its surrounding
+lifecycle and restore all mutable history that affects future results.
 
 ### 6. Resolve static choices at compile time; keep status signaling flat
 
@@ -241,7 +234,8 @@ Ask, honestly:
    attribute only if it's generic or holds opaque/FFI fields)? Is `Tov` on the envelope,
    not in the payload? Bounds on associated payload types stay at `CuMsgPayload` unless
    a specific method demands more?
-5. Is the lifecycle 1:1 with `CuTask`, with `Freezable`? → if not, align it.
+5. Does the adapter match its Copper trait's receivers and keyframe contract?
+   For stateless transforms use `CuStatelessTask` without a `Freezable` bound.
 6. Does any hot-path signature stack `Option`s or nest error/status layers?
    → one `CuResult<Status>` layer: `Err(CuError)` for failure, plain variants for
    controlled outcomes. Does a runtime `Option` encode a per-task-type capability?
