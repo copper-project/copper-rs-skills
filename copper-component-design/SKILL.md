@@ -2,7 +2,7 @@
 name: copper-component-design
 description: >-
   Recipe book for implementing and optimizing copper-rs components — `CuSrcTask`,
-  `CuTask`, `CuSinkTask`, or `CuBridge`. Use when creating or changing a component
+  `CuTask`, `CuStatelessTask`, `CuSinkTask`, or `CuBridge`. Use when creating or changing a component
   under `components/` (or an app-local task): lifecycle, RON config, resources,
   `Freezable`, allocation-free SIMD-friendly algorithms, seeded randomness, and
   anytime tasks.
@@ -21,7 +21,7 @@ the canonical crates so you can open them side-by-side.
 
 Trait anchors (**do not re-derive here**, cite them):
 
-- `CuSrcTask` / `CuTask` / `CuSinkTask`, and `Freezable` (default is no-op) —
+- `CuSrcTask` / `CuTask` / `CuStatelessTask` / `CuSinkTask` and `Freezable` —
   `core/cu29_runtime/src/cutask.rs`
 - `CuBridge` — `core/cu29_runtime/src/cubridge.rs`
 - `Resources<'r>` model — `core/cu29_runtime/src/resource.rs` (canonical demo:
@@ -39,8 +39,11 @@ enforced on review regardless of correctness.
   the struct is generic or holds opaque/FFI fields (e.g. `cu_mpu9250/src/lib.rs`,
   `cu_python_task/src/lib.rs`). Otherwise plain `#[derive(..., Reflect)]` (e.g.
   `cu_pid/src/lib.rs`).
-- `impl Freezable for MyComp {}` is required even for stateless components — the trait
-  bound is enforced. Stateless just gets the default no-op impl (`cutask.rs`).
+- **For a stateless transform, implement `CuStatelessTask` and declare
+  `kind: stateless_task` in RON.** Check this before writing a `CuTask` adapter.
+  A pure function or a lookup using immutable calibration qualifies even when
+  the struct holds configuration. Use `CuTask` when results depend on mutable
+  history across CopperLists, as in the rate limiter below.
 - Payload types satisfy `CuMsgPayload` — see `copper-coding-style` for the derive
   set. Prefer reusing payloads from `components/payloads/cu_sensor_payloads/` when a
   standard type exists (IMU, image, point cloud) instead of inventing a new one.
@@ -58,7 +61,7 @@ when the phenomenon was true in the world, not when the code ran. Three rules:
 - It lives on the `CuMsg` envelope (`pub tov: Tov` in `cutask.rs`; the enum —
   `None`/`Time`/`Range` — is in `core/cu29_clock/src/lib.rs`), never in the payload
   (api-flavor's payload/`Tov` placement rule).
-- Only a source stamps it. A `CuTask` propagates the input's stamp —
+- Only a source stamps it. A transform propagates the input's stamp —
   `output.tov = imu_msg.tov;` (`cu_ahrs/src/lib.rs`). Re-stamping with `ctx.now()`
   downstream silently replaces the measurement's time of validity with processing
   time.
@@ -168,7 +171,43 @@ extract handles in `new` (`res.spi.0`). Bind them from RON with
 - Tucking a timestamp into the payload struct instead of the envelope violates
   api-flavor's payload/`Tov` placement rule — `Tov` lives on `CuMsg`, never in the payload.
 
-## `CuTask` — compute, filters, fusion
+## `CuStatelessTask` — stateless transforms
+
+Use `Reflect + Send + Sync`. The runtime can overlap different CopperLists.
+Keep `preprocess`, `process` and `postprocess` deterministic through `&self`,
+including any shared state they reach. Only `start` and `stop` need exclusive
+access after construction. Write directly into the provided output.
+
+```rust
+#[derive(Reflect)]
+struct Double;
+
+impl CuStatelessTask for Double {
+    type Resources<'r> = ();
+    type Input<'m> = input_msg!(f32);
+    type Output<'m> = output_msg!(f32);
+
+    fn new(_: Option<&ComponentConfig>, _: ()) -> CuResult<Self> {
+        Ok(Self)
+    }
+
+    fn process(&self, _: &CuContext, input: &Self::Input<'_>,
+               output: &mut Self::Output<'_>) -> CuResult<()> {
+        output.tov = input.tov;
+        if let Some(&x) = input.payload() {
+            output.set_payload(2.0 * x);
+        } else {
+            output.clear_payload();
+        }
+        Ok(())
+    }
+}
+```
+
+Exercise the generated graph with `(id: "double", type: "Double", kind: stateless_task)`.
+See `core/cu29/tests/stateless_task.rs`, its RON fixture and `copper-ron-config`.
+
+## `CuTask` — stateful transforms
 
 This scalar rate limiter illustrates the lifecycle in
 `components/tasks/cu_ratelimit/src/lib.rs`. Its `i32` payload copies inline.

@@ -3,7 +3,7 @@ name: copper-api-flavor
 description: >-
   How to shape new user-facing traits and adapters in the copper-rs (`cu29`) codebase so
   they match the maintainer's design taste. Use when proposing or reviewing any new
-  task-like trait, adapter over `CuTask`/`CuSrcTask`/`CuSinkTask`, RON-configured
+  task-like trait, adapter over `CuStatelessTask`/`CuTask`/`CuSrcTask`/`CuSinkTask`, RON-configured
   enum/policy field, or any API that touches the hot path. Complements
   `copper-core-dev` (runtime design constraints), `copper-arch` (execution model),
   and `copper-coding-style` (formatting/naming/logging).
@@ -29,12 +29,16 @@ temporary mutable access so it can fill the slot in place; it does not take owne
 the slot or return a separately owned result. This avoids an extra payload copy or clone
 on every cycle and keeps the RT path zero-alloc.
 
-Look at the three `process` signatures in `cutask.rs`:
+Look at the `process` signatures in `cutask.rs`:
 
 ```rust
 // CuSrcTask
 fn process<'o>(&mut self, ctx: &CuContext,
                new_msg: &mut Self::Output<'o>) -> CuResult<()>;
+// CuStatelessTask for stateless transforms
+fn process<'i, 'o>(&self, ctx: &CuContext,
+                   input: &Self::Input<'i>,
+                   output: &mut Self::Output<'o>) -> CuResult<()>;
 // CuTask
 fn process<'i, 'o>(&mut self, ctx: &CuContext,
                    input: &Self::Input<'i>,
@@ -170,8 +174,8 @@ component, see `copper-component-design`.
 ("just `Default + Clone` is enough for my case"), no ad-hoc strengthening (`Send + Sync`,
 `'static`, extra trait bounds) unless the feature genuinely needs it and you can point at
 the specific method that requires it. `CuMsgPayload` itself carries no `Send/Sync/'static`
-bound; the task traits don't either. Piling them on "just in case" narrows what payloads
-users can plug in and drifts the API from every other task in the tree.
+bound. The `Send + Sync` requirement on `CuStatelessTask` applies to the task
+instance. Keep payload bounds separate.
 
 ### 5. Preserve the lifecycle so the runtime can drive every task uniformly
 

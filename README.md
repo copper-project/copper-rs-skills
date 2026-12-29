@@ -10,8 +10,8 @@ agents (and humans) can be productive without re-deriving it every time.
 
 ## Compatibility
 
-Skill versions deliberately follow Copper compatibility. This `1.1.3` release targets
-the Copper `1.1` release line: the skill version's major and minor numbers identify the
+Skill versions deliberately follow Copper compatibility. This `1.3.0` release targets
+the Copper `1.3` release line: the skill version's major and minor numbers identify the
 compatible Copper line, while its patch number identifies skill-only fixes.
 
 Tested with [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and

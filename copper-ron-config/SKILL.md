@@ -45,7 +45,7 @@ A valid graph needs at least one node. `type:` strings are Rust paths resolved a
 |---|---|---|---|---|
 | `id` | `String` | **yes** | — | unique in the graph |
 | `type` | `String` | no | — | fully-qualified Rust path of the task struct |
-| `kind` | `TaskKind` | no | inferred | `source`\|`task`\|`sink` (aliases `src`, `regular`/`cutask`, `snk`). Inference uses graph connectivity |
+| `kind` | `TaskKind` | no | inferred | `source`\|`task`\|`stateless_task`\|`sink` (aliases `src`, `regular`/`cutask`, `stateless`, `snk`) |
 | `config` | `ComponentConfig` | no | `{}` | node-level RON config; see accessors below |
 | `logging` | `NodeLogging` | no | `enabled=true` | per-node: `enabled`, `codec`, `codecs: {msg_type: codec}`, `handle_content` in `all`/`touched_only`/`none` |
 | `missions` | `Vec<String>` | no | all missions | omit ⇒ task participates in every mission |
@@ -53,7 +53,16 @@ A valid graph needs at least one node. `type:` strings are Rust paths resolved a
 | `resources` | `HashMap<String,String>` | no | none | local name → `"bundle_id.field"` binding |
 | `run_in_sim` | `bool` | no | **false** for sources/sinks, ignored for regular tasks | when `false`, source/sink is stubbed under sim |
 
-`kind` is optional: **omit it and the parser infers from graph connectivity** — a node
+**Always set `kind: stateless_task` for a `CuStatelessTask` transform.**
+Graph connectivity alone selects `task` for this shape. The validator rejects
+background execution and anytime policies for stateless tasks. See
+`core/cu29_runtime/src/config.rs` and `core/cu29/tests/stateless_task.ron`.
+
+```ron
+(id: "double", type: "Double", kind: stateless_task)
+```
+
+For other roles the parser can infer the kind from connectivity. A node
 with no incoming edges is a `source`, no outgoing is a `sink`, otherwise `task`. Setting
 `kind:` explicitly is a *contract* the validator then checks against connectivity, which
 is where these errors come from — hence the "no declared inputs or outputs" case

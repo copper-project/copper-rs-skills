@@ -98,12 +98,14 @@ and validation rules, and run `just dag` after graph edits.
 
 ## Component roles and message flow
 
-All three task roles implement `Freezable + Reflect` and operate on runtime-owned
-messages:
+Tasks implement `Reflect` and operate on runtime-owned messages. Choose the
+transform trait according to whether processing needs mutable state.
 
 - `CuSrcTask` has no input and writes sensor/origin data to `Output`.
-- `CuTask` reads `Input` (one message or a `CuMsgPack`) and writes `Output` for compute,
-  filtering, or fusion.
+- Use `CuStatelessTask` for stateless transforms. Set `kind: stateless_task` so the
+  planner can overlap independent CopperLists. See `copper-component-design`.
+- Use `CuTask` for transforms that update state across CopperLists, such as filters
+  that retain prior samples.
 - `CuSinkTask` reads `Input` and has no output; it usually drives an actuator or other
   terminal endpoint.
 - `CuBridge` owns one bidirectional transport and exposes typed Rx/Tx channels. Config
