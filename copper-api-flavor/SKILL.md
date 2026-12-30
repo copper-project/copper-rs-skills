@@ -21,6 +21,13 @@ Authority: `core/cu29_runtime/src/cutask.rs` for the trait shapes; existing
 
 ## The non-negotiables
 
+### Physical quantities are part of the type contract
+
+At the first API sketch, try passing a mass where a force is expected. If it
+compiles, fix the contract. One scalar type for an entire vector cannot express
+mixed quantities. Type each axis, channel and derivative with `cu29-units`.
+See **Physical quantities** in `copper-coding-style`.
+
 ### 1. The runtime owns output memory — write through `&mut`
 
 The runtime allocates and owns each output slot as part of the `CopperList`, and it
@@ -243,6 +250,8 @@ Ask, honestly:
 7. Does every new `pub` item belong in the user's contract? → if it exists only so
    generated code has a path, it is `#[doc(hidden)] pub`, not `pub`; see
    `copper-core-dev` for the visibility ladder and `doc/v1-api-surface.md`.
+8. Can the compiler reject incompatible quantities and can users see units
+   when inspecting the data? Flag any unknown unit before approval.
 
 Only after all of these are clean does the API "feel like copper-rs". Reviews from the
 maintainer (`gbin`) enforce these on the diff line, not in prose — so it's cheaper

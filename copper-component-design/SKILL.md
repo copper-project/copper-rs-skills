@@ -53,9 +53,11 @@ enforced on review regardless of correctness.
 - Payload types satisfy `CuMsgPayload` — see `copper-coding-style` for the derive
   set. Prefer reusing payloads from `components/payloads/cu_sensor_payloads/` when a
   standard type exists (IMU, image, point cloud) instead of inventing a new one.
-- Use `cu29::units` types such as `Length`, `Area`, and `Ratio` for physical quantities
-  in public payloads and APIs. Do not add bare numeric fields whose unit exists only in
-  a name or comment, or create local unit wrappers.
+- Check units before choosing payloads. Trace sensor and config values,
+  calibration axes, channels, state and actuator commands. Ask about any
+  ambiguous scale. Use `cu29-units` throughout and extend it for gaps
+  (see **Physical quantities** in `copper-coding-style`). Test a known
+  conversion through to the inspected output.
 - Config extraction: `.get::<T>` for scalars, `.get_value::<T>` for anything
   structured or enum-shaped. See `copper-ron-config` for the rule.
 - Borrow inputs the copperlist owns. Retain only the per-job state needed when work

@@ -6,8 +6,8 @@ description: >-
   design documents, or console/UI output in this repo so it matches house style:
   naming, import grouping, `CuResult`/`CuError` error handling, std/no_std discipline,
   the interning `debug!/info!/warning!/error!` logging macros, doc comments/doctests,
-  clippy gotchas, payload trait bounds, and test layout. For runtime architecture see
-  `copper-arch`; for core implementation constraints see `copper-core-dev`; for
+  clippy gotchas, physical units (`cu29-units`), payload bounds, and tests. For runtime
+  architecture see `copper-arch`; for core implementation constraints see `copper-core-dev`; for
   build/test/debug commands see `copper-workflow`.
 ---
 
@@ -17,6 +17,26 @@ There is **no `rustfmt.toml` and no `[workspace.lints]`** — formatting is stoc
 (edition 2024) and lint policy is enforced on the command line (`clippy --deny warnings`).
 Match the surrounding file; the patterns below are what "surrounding" looks like. Run
 `just fmt` after every edit pass (see the `copper-workflow` skill).
+
+## Physical quantities
+
+Treat an unexplained numeric value as a safety finding, including inside arrays,
+generics and examples. Before coding or approving a change, identify the quantity,
+source unit and storage unit. If code and data leave ambiguity, name the field
+and ask. Is `thrust` in newtons or kilogram-force? Kilograms measure mass.
+
+- Use `cu29::units::si::{f32,f64}` quantity types. A field suffix or comment
+  cannot catch a mismatch. Use `Angle` for angles and `Ratio` for fractions,
+  even though both are dimensionless. Indices and interpolation weights can
+  stay plain numbers.
+- Convert once at the boundary with `Angle::new::<degree>(x)`, for example.
+  Normalize static data on the host. Confine raw storage to formats and
+  numeric kernels behind typed interfaces. Verify the guardrails add no
+  runtime work, copies or per-sample tags.
+- Keep quantity identity through inspection. Use `ValueDecode::METADATA` for
+  coherent symbols and label any display conversion with the displayed unit.
+  Extend `core/cu29_units/src/lib.rs` for missing quantities, conversions or
+  metadata. Avoid component-local wrappers and conversion tables.
 
 ## Naming
 

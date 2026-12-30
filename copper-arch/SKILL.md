@@ -28,6 +28,10 @@ those guarantees, use `copper-core-dev`.
 For design proposals, follow the [Design documents](../copper-coding-style/SKILL.md#design-documents)
 guidance in `copper-coding-style`.
 
+Trace each physical value from its source through the graph to inspection.
+Flag ambiguous units before designing the wiring. See **Physical quantities**
+in `copper-coding-style` for zero-cost `cu29-units` types.
+
 ## System model
 
 1. **Describe the graph.** `copperconfig.ron` declares tasks, bridges, typed
