@@ -3,7 +3,7 @@ name: copper-coding-style
 description: >-
   Coding style and conventions for the copper-rs (`cu29`) Rust workspace. Use when
   writing, editing, or reviewing Rust code, user documentation (including copper-rs-book),
-  design documents, or console/UI output in this repo so it matches house style:
+  release notes, design documents, or console/UI output in this repo so it matches house style:
   naming, import grouping, `CuResult`/`CuError` error handling, std/no_std discipline,
   the interning `debug!/info!/warning!/error!` logging macros, doc comments/doctests,
   clippy gotchas, physical units (`cu29-units`), payload bounds, and tests. For runtime
@@ -156,6 +156,24 @@ unrelated features and implementation history. Keep generic component docs gener
 put device-specific configuration, lifecycle, and wiring in the device's docs or
 integration example. Apply this to READMEs, rustdoc, code comments, and PR descriptions.
 For behavior changes, follow the docs-sync rule in `copper-workflow`.
+
+### Release notes
+
+Use the v1.5.0 `cu-lut` entry, “Typed multidimensional lookup tables for
+real-time control” in `../copper-rs.wiki/Copper-Release-Notes.md`, as the
+reference for tone and depth.
+
+- Name the capability in a descriptive heading. Open with what users can now
+  do, which workloads benefit, and where the feature runs.
+- Let technical facts make the case. Pair each mechanism with its practical
+  payoff. For example, “Controllers and estimators can evaluate a model and
+  its local derivatives in one pass, avoiding repeated lookups for finite
+  differences.” Skip hype, rhetorical questions and sales pitches.
+- For a substantial feature, aim for one or two short paragraphs and a few
+  bullets with bold, descriptive labels. Keep details that affect adoption,
+  control-loop cost, correctness or deployment. A small fix may need one sentence.
+- Keep the focus on the capability. Link to the README for worked examples,
+  setup and code. Include required upgrade actions in the notes themselves.
 
 ### Copper Book version badges
 

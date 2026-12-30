@@ -3,7 +3,8 @@ name: copper-workflow
 description: >-
   Build, test, and debugging workflow for the copper-rs (`cu29`) repo. Use when running
   CI-aligned `just` targets (pr-check/lint/test/std-ci/nostd-ci/api-check), adding or
-  reviewing justfile recipes, publishing stable releases, updating copper-rs-book, setting up the
+  reviewing justfile recipes, drafting release notes, publishing stable releases,
+  updating copper-rs-book, setting up the
   environment to make those pass, rendering the DAG, expanding the runtime macro, or
   debugging a running/recorded app via the unified `.copper` log: extracting copperlists,
   resim (deterministic replay), the remote-debug API, or the Python export. For
@@ -100,6 +101,22 @@ Use `copper-coding-style` for structured logging macro syntax.
   prose for hardcoded versions and missing markers. Run `just build` in the
   book checkout and compare the rendered badge with the Copper README.
 
+## Release notes
+
+For unreleased and published entries, follow the
+[release note style in `copper-coding-style`](../copper-coding-style/SKILL.md#release-notes).
+Group a merged PR stack into one feature entry organized by user benefits.
+Check behavior against the merged code and link the supporting PRs beside
+the claims they substantiate.
+
+For performance claims, read the
+original PR measurements. Give before/after values with units, the relative
+change, and relevant tradeoffs. Report distinct workloads separately and say
+which results came from an experiment, master, or the release branch. Link
+each fix to its PR (or its commit for a direct change). Check authors and
+co-authors and thank external contributors by name for their specific fixes.
+Keep the branch notes and the global Copper Release Notes entry in sync.
+
 ## Stable releases
 
 When publishing a stable minor or patch release, including a backport, complete the
@@ -112,15 +129,6 @@ the fixes merged to master since that release. Check the affected path on the
 older branch and look for equivalent fixes already applied under other commit
 IDs. Flag ports that materially change control-loop cost or behavior. Follow
 the branch's package-version policy and verify the crates selected for release.
-
-Write the notes from the user's standpoint. Name the affected workload, what
-users will observe, and any upgrade action. For performance claims, read the
-original PR measurements. Give before/after values with units, the relative
-change, and relevant tradeoffs. Report distinct workloads separately and say
-which results came from an experiment, master, or the release branch. Link
-each fix to its PR (or its commit for a direct change). Check authors and
-co-authors and thank external contributors by name for their specific fixes.
-Keep the branch notes and the global Copper Release Notes entry in sync.
 
 When the maintainer is publishing one line at a time, finish that line and
 hand off the publish command pinned to the verified commit. If a clipboard
